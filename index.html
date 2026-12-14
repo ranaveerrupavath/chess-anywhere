@@ -79,6 +79,10 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
 #moves .cur{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:5px;font-weight:600}
 .invite{background:var(--bg);border-radius:12px;padding:14px;margin:10px 0}
 .code{font:700 34px/1 Cinzel,serif;letter-spacing:.14em}
+.share{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.share a,.share button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border-radius:10px;border:0;font-weight:600;font-size:15px;color:#fff;text-decoration:none}
+.share .wa{background:#1fa855}.share .sms{background:#2e9d4a}.share .fbm{background:#0a7cff}.share .tg{background:#229ed9}.share .em{background:#5b4a3d}
+.share #shareNative{background:var(--ink);color:var(--panel);flex-basis:100%}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:20}
 #toast.show{opacity:1}
 [hidden]{display:none!important}
@@ -133,6 +137,14 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
         <div class="mute">Send your friend the link and this code</div>
         <div class="row" style="margin-top:6px"><span class="code" id="inviteCode"></span></div>
         <div class="row" style="margin-top:10px"><button class="btn p" id="copyInvite">Copy invite message</button><button class="btn" id="copyCode">Copy code</button></div>
+        <div class="share" aria-label="Share invite">
+          <button type="button" id="shareNative" hidden>Share… (WhatsApp, Instagram, Messenger and more)</button>
+          <a class="wa" id="shWa" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="sms" id="shSms">Messages</a>
+          <a class="fbm" id="shFbm" hidden>Messenger</a>
+          <a class="tg" id="shTg" target="_blank" rel="noopener">Telegram</a>
+          <a class="em" id="shEm">Email</a>
+        </div>
         <div class="mute" style="margin-top:8px">They open the link, type the code, and the game starts. No account needed.</div>
       </div>
       <div id="plTop" class="pl"></div>
@@ -483,6 +495,7 @@ function renderGame(){
   $('status').textContent=t;$('sub').textContent=sub;
   $('inviteBox').hidden=!(cur.mode==='host'&&waiting);
   $('inviteCode').textContent=cur.code||'';
+  if(cur.mode==='host'&&waiting)updateShare();
   const top=orientBlack()?'w':'b';
   for(const[el,c]of[[$('plTop'),top],[$('plBot'),opp(top)]]){
     el.innerHTML=`<span class="dot ${c}"></span><span class="nm">${esc(waiting&&c!==mc?'Open seat':nm(c))}</span><span class="tag">${local?'':c==='w'?'White':'Black'}</span>`;
@@ -549,6 +562,22 @@ $('copyInvite').onclick=()=>{
   if(location.protocol==='file:')toast('Tip: put this file on a website first, or your friend can’t open the link.');
   copy(`Play chess with me! Open ${inviteLink()} and enter the code ${cur.code}`,'Invite copied — paste it into a message');
 };
+
+const inviteText=()=>`Play chess with me! Open ${inviteLink()} and enter the code ${cur.code}`;
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+const isApple=/iPhone|iPad|iPod|Mac/i.test(navigator.userAgent);
+function updateShare(){
+  const t=encodeURIComponent(inviteText()),link=encodeURIComponent(inviteLink());
+  $('shWa').href='https://wa.me/?text='+t;
+  $('shSms').href=(isApple?'sms:&body=':'sms:?body=')+t;
+  $('shTg').href='https://t.me/share/url?url='+link+'&text='+encodeURIComponent('Play chess with me! Enter the code '+cur.code);
+  $('shEm').href='mailto:?subject='+encodeURIComponent('Chess game invite')+'&body='+t;
+  $('shFbm').href='fb-messenger://share/?link='+link;
+  $('shFbm').hidden=!isMobile;
+  $('shSms').hidden=!isMobile;
+  $('shareNative').hidden=!navigator.share;
+}
+$('shareNative').onclick=async()=>{try{await navigator.share({title:'Chess game invite',text:inviteText()})}catch(e){if(e&&e.name!=='AbortError')copy(inviteText(),'Invite copied — paste it into any app')}};
 
 /* ---------- Start ---------- */
 function route(){
